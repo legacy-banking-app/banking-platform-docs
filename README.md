@@ -6,24 +6,24 @@ Architecture overview of the FNB legacy banking modernisation platform — seven
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                        Legacy Mainframe (COBOL)                        │
+│                        Legacy Mainframe (COBOL)                         │
 │                                                                         │
 │  ┌─────────────────────────────┐   ┌─────────────────────────────────┐  │
 │  │   legacy-accounts-cobol     │   │     legacy-loans-cobol          │  │
 │  │   ACCTPROC · ACCTBAL        │   │     LOANPROC · LOANRATE         │  │
 │  │   ACCTOPEN · ACCTVAL        │   │     LOANPYMT                    │  │
 │  │                             │   │                                 │  │
-│  │   ACCOUNT-NUMBER PIC 9(10)  │   │   LOAN-ACCOUNT-NUMBER PIC 9(10)│  │
+│  │   ACCOUNT-NUMBER PIC 9(10)  │   │   LOAN-ACCOUNT-NUMBER PIC 9(10) │  │
 │  └──────────────▲──────────────┘   └──────────────▲──────────────────┘  │
 │                 │                                 │                     │
 └─────────────────│─────────────────────────────────│─────────────────────┘
-                  │  COBOL flat-file                 │  COBOL flat-file
-                  │  bridge (dual-write)             │  bridge (dual-write)
+                  │  COBOL flat-file                │  COBOL flat-file
+                  │  bridge (dual-write)            │  bridge (dual-write)
                   │                                 │
 ┌─────────────────│─────────────────────────────────│─────────────────────┐
 │                 │       Java Gateway (Spring Boot)│                     │
 │  ┌──────────────┴─────────────────────────────────┴──────────────────┐  │
-│  │                    banking-java-gateway                            │  │
+│  │                    banking-java-gateway                           │  │
 │  │     AccountController · LoanController                            │  │
 │  │     AccountCobolAdapter · LoanCobolAdapter                        │  │
 │  │     @Size(min=10, max=10) · openapi.yaml maxLength: 10            │  │
@@ -38,7 +38,7 @@ Architecture overview of the FNB legacy banking modernisation platform — seven
 │    banking-kafka-schemas        │   │     maxLength={10}              │
 │    AccountTransactionEvent      │   │     Zod .length(10)             │
 │    LoanApplicationEvent         │   │     ACCOUNT_NUMBER_LENGTH = 10  │
-│    BalanceInquiry                │   └─────────────────────────────────┘
+│    BalanceInquiry               │   └─────────────────────────────────┘
 │    LoanCalculationResult        │
 │                                 │
 └────────────┬────────────────────┘
