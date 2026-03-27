@@ -4,39 +4,54 @@ Architecture overview of the FNB legacy banking modernisation platform — seven
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph legacy["Legacy Mainframe (COBOL)"]
-        direction LR
-        accounts["legacy-accounts-cobol\nACCTPROC · ACCTBAL · ACCTOPEN · ACCTVAL\nACCOUNT.CPY → ACCOUNT-NUMBER PIC 9(10)"]
-        loans["legacy-loans-cobol\nLOANPROC · LOANRATE · LOANPYMT\nLOAN.CPY → LOAN-ACCOUNT-NUMBER PIC 9(10)"]
-    end
-
-    subgraph gateway["Java Gateway (Spring Boot)"]
-        api["banking-java-gateway\nAccountController · LoanController\nAccountCobolAdapter · LoanCobolAdapter"]
-    end
-
-    subgraph kafka["Kafka Event Backbone"]
-        schemas["banking-kafka-schemas\nAccountTransactionEvent · LoanApplicationEvent\nBalanceInquiry · LoanCalculationResult"]
-    end
-
-    subgraph modern["Modern Services"]
-        direction LR
-        ui["banking-web-ui\nReact/TypeScript\nmaxLength=10 · Zod .length(10)"]
-        notif["banking-notifications-service\nPython · Pydantic\nlen(account_number) != 10"]
-    end
-
-    subgraph infra["Infrastructure"]
-        iac["banking-infrastructure\nTerraform · Helm · Flyway\nCHAR(10) · accountNumberLength: 10"]
-    end
-
-    ui -- "REST API\n/api/v1/accounts/{acctNo}" --> api
-    api -- "COBOL flat-file\nbridge (dual-write)" --> accounts
-    api -- "COBOL flat-file\nbridge (dual-write)" --> loans
-    api -- "Avro events" --> schemas
-    schemas -- "account.transactions\nloan.applications" --> notif
-    iac -. "deploys &\nconfigures" .-> api
-    iac -. "deploys &\nconfigures" .-> notif
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        Legacy Mainframe (COBOL)                        │
+│                                                                         │
+│  ┌─────────────────────────────┐   ┌─────────────────────────────────┐  │
+│  │   legacy-accounts-cobol     │   │     legacy-loans-cobol          │  │
+│  │   ACCTPROC · ACCTBAL        │   │     LOANPROC · LOANRATE         │  │
+│  │   ACCTOPEN · ACCTVAL        │   │     LOANPYMT                    │  │
+│  │                             │   │                                 │  │
+│  │   ACCOUNT-NUMBER PIC 9(10)  │   │   LOAN-ACCOUNT-NUMBER PIC 9(10)│  │
+│  └──────────────▲──────────────┘   └──────────────▲──────────────────┘  │
+│                 │                                 │                     │
+└─────────────────│─────────────────────────────────│─────────────────────┘
+                  │  COBOL flat-file                 │  COBOL flat-file
+                  │  bridge (dual-write)             │  bridge (dual-write)
+                  │                                 │
+┌─────────────────│─────────────────────────────────│─────────────────────┐
+│                 │       Java Gateway (Spring Boot)│                     │
+│  ┌──────────────┴─────────────────────────────────┴──────────────────┐  │
+│  │                    banking-java-gateway                            │  │
+│  │     AccountController · LoanController                            │  │
+│  │     AccountCobolAdapter · LoanCobolAdapter                        │  │
+│  │     @Size(min=10, max=10) · openapi.yaml maxLength: 10            │  │
+│  └──────────┬──────────────────────────────────────┬─────────────────┘  │
+│             │                                      │                    │
+└─────────────│──────────────────────────────────────│────────────────────┘
+              │ Avro events                          ▲ REST API
+              ▼                                      │ /api/v1/accounts/{acctNo}
+┌─────────────────────────────────┐   ┌──────────────┴──────────────────┐
+│    Kafka Event Backbone         │   │     banking-web-ui              │
+│                                 │   │     React / TypeScript          │
+│    banking-kafka-schemas        │   │     maxLength={10}              │
+│    AccountTransactionEvent      │   │     Zod .length(10)             │
+│    LoanApplicationEvent         │   │     ACCOUNT_NUMBER_LENGTH = 10  │
+│    BalanceInquiry                │   └─────────────────────────────────┘
+│    LoanCalculationResult        │
+│                                 │
+└────────────┬────────────────────┘
+             │ account.transactions
+             │ loan.applications
+             ▼
+┌─────────────────────────────────┐   ┌─────────────────────────────────┐
+│ banking-notifications-service   │   │   banking-infrastructure        │
+│ Python · Pydantic               │   │   Terraform · Helm · Flyway     │
+│ len(account_number) != 10       │   │   CHAR(10)                      │
+│ ACCOUNT_NUMBER_LENGTH = 10      │   │   accountNumberLength: 10       │
+└─────────────────────────────────┘   │   default = 10                  │
+                                      └─────────────────────────────────┘
 ```
 
 ## Repositories
